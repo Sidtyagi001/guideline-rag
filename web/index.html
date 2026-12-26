@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guideline RAG Chatbot</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Guideline documents and tools">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">§</div>
+        <div>
+          <h1>Guideline RAG</h1>
+          <p class="subtitle">Cited Q&amp;A over annotation rules</p>
+        </div>
+      </div>
+
+      <div class="corpus-meta" id="corpus-meta">
+        <span class="badge badge-safe">Read-only inputs</span>
+        <span class="meta-text" id="corpus-stats">Loading sections…</span>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="eval-btn" class="btn btn-primary" type="button">Run 30-Q Eval</button>
+        <button id="reindex-btn" class="btn btn-secondary" type="button">Reindex</button>
+      </div>
+
+      <div class="upload-box">
+        <input
+          id="source-file-input"
+          type="file"
+          multiple
+          accept=".md,.markdown,.txt,.pdf,.docx,.html,.htm,.json"
+          class="hidden"
+        />
+        <button id="upload-btn" class="btn btn-secondary btn-full" type="button">
+          + Add Source (.md, .pdf, .docx, .html)
+        </button>
+        <p class="upload-hint">Copies saved separately; originals untouched.</p>
+      </div>
+
+      <section class="sidebar-section">
+        <h2 class="section-label">Try a Question</h2>
+        <div class="sample-prompts" id="sample-prompts"></div>
+      </section>
+
+      <section class="sidebar-section sidebar-docs">
+        <h2 class="section-label">Guideline Sections</h2>
+        <div id="doc-tree" class="doc-tree">
+          <p class="muted">Loading documents…</p>
+        </div>
+      </section>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-btn" class="btn btn-ghost menu-btn" type="button" aria-label="Toggle sidebar">☰</button>
+          <div>
+            <h2 class="topbar-title">Ask the Guidelines</h2>
+            <p class="topbar-hint">Every answer cites exact sections. Unsure questions return <code>not covered</code>.</p>
+          </div>
+        </div>
+        <div class="topbar-controls">
+          <label class="toggle">
+            <input type="checkbox" id="debug-toggle" />
+            <span>Show scores</span>
+          </label>
+          <button id="clear-btn" class="btn btn-ghost" type="button">Clear chat</button>
+        </div>
+      </header>
+
+      <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+      <section id="messages" class="messages" aria-live="polite">
+        <div class="welcome-card" id="welcome-card">
+          <h3>Grounded answers with zero guesswork</h3>
+          <p>
+            Ask about entity labeling, sentiment &amp; sarcasm rules, or PII redaction.
+            Click any citation badge to inspect the original read-only guideline section.
+          </p>
+        </div>
+      </section>
+
+      <form id="chat-form" class="composer" autocomplete="off">
+        <textarea
+          id="question-input"
+          rows="1"
+          placeholder="Ask a question about annotation guidelines…"
+          aria-label="Question"
+        ></textarea>
+        <button id="send-btn" class="btn btn-primary btn-send" type="submit">Ask</button>
+      </form>
+    </main>
+
+    <!-- Right-side drawer for viewing a cited guideline section -->
+    <aside id="section-drawer" class="drawer hidden" aria-label="Source section viewer">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-citation" id="drawer-citation"></div>
+          <h3 id="drawer-heading"></h3>
+        </div>
+        <button id="drawer-close" class="btn btn-icon" type="button" aria-label="Close section viewer">×</button>
+      </div>
+      <div class="drawer-body">
+        <p class="drawer-doc-note">Original source file (read-only): <span id="drawer-doc"></span></p>
+        <pre class="drawer-text" id="drawer-text"></pre>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal for the 30-question evaluation report -->
+  <div id="eval-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eval-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="eval-modal-title">30-Question Evaluation Report</h2>
+          <p class="muted">Live run against the current guideline index</p>
+        </div>
+        <button id="eval-close" class="btn btn-icon" type="button" aria-label="Close evaluation modal">×</button>
+      </div>
+      <div id="eval-content" class="modal-body">
+        <p class="muted">Running evaluation…</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
