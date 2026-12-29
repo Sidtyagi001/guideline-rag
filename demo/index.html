@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guideline RAG Chatbot — Live Browser Demo</title>
+  <meta
+    name="description"
+    content="Local, read-only, multi-format RAG chatbot over annotation guidelines with exact citations and strict 'not covered' abstention. Run the real Python engine in your browser via Pyodide."
+  />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("grag-theme");
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        const theme = saved || (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (_e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#demo">Skip to live demo</a>
+
+  <!-- Sticky Top Navigation -->
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="nav-brand">
+        <span class="brand-mark" aria-hidden="true">§</span>
+        <span class="nav-title">Guideline RAG</span>
+      </a>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#demo">Live Demo</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#comparison">Web vs Local</a>
+        <a href="#install">Install</a>
+      </nav>
+      <div class="nav-actions">
+        <button
+          id="theme-toggle"
+          class="icon-btn"
+          type="button"
+          aria-label="Toggle dark or light theme"
+          title="Toggle theme"
+        >
+          <span class="theme-icon-light" aria-hidden="true">☀</span>
+          <span class="theme-icon-dark" aria-hidden="true">☾</span>
+        </button>
+        <a
+          href="https://github.com/Sidtyagi001/guideline-rag"
+          class="btn btn-sm btn-outline"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO SECTION -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-pill">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span>Real Python running in-browser via Pyodide · Zero API keys</span>
+        </div>
+        <h1>
+          Cited answers over annotation guidelines.<br />
+          <span class="accent-text">Says <code>not covered</code> when unsure.</span>
+        </h1>
+        <p class="hero-lead">
+          A read-only, multi-format RAG chatbot built in pure Python for data annotation teams.
+          Every answer quotes exact guideline sections (like <code>[pii_redaction.md §1.2]</code>)
+          and refuses to hallucinate when a rule isn’t there.
+        </p>
+        <div class="hero-cta">
+          <a href="#demo" class="btn btn-primary btn-lg">Try the Live Demo</a>
+          <a
+            href="https://github.com/Sidtyagi001/guideline-rag"
+            class="btn btn-outline btn-lg"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View Source on GitHub
+          </a>
+        </div>
+        <dl class="hero-stats" aria-label="Verified project metrics">
+          <div class="stat-item">
+            <dt>30-Q Eval</dt>
+            <dd id="hero-eval-stat">30 / 30 (100%)</dd>
+          </div>
+          <div class="stat-item">
+            <dt>Sample Corpus</dt>
+            <dd>3 docs · 22 sections</dd>
+          </div>
+          <div class="stat-item">
+            <dt>False Positives</dt>
+            <dd>0 on benchmark</dd>
+          </div>
+          <div class="stat-item">
+            <dt>API Keys Needed</dt>
+            <dd>None (100% local)</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- LIVE INTERACTIVE DEMO -->
+    <section id="demo" class="section demo-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Interactive Sandbox</span>
+          <h2>Live Guideline RAG Demo</h2>
+          <p>
+            Powered directly by the repository’s unmodified Python modules
+            (<code>rag/ingest.py</code>, <code>rag/retriever.py</code>, <code>rag/chatbot.py</code>,
+            <code>eval/run_eval.py</code>) executed client-side in WebAssembly via Pyodide.
+          </p>
+        </div>
+
+        <!-- Loading / Error Status Bar -->
+        <div id="engine-status" class="engine-status" role="status" aria-live="polite">
+          <span class="spinner" id="engine-spinner" aria-hidden="true"></span>
+          <span id="engine-status-text">Initializing Python runtime (Pyodide)…</span>
+        </div>
+
+        <div class="demo-frame" id="demo-frame">
+          <!-- Sidebar -->
+          <aside class="demo-sidebar" id="demo-sidebar" aria-label="Guideline corpus and controls">
+            <div class="sidebar-top">
+              <div class="corpus-meta">
+                <span class="badge badge-safe">Read-only inputs</span>
+                <span class="meta-text" id="corpus-stats">Loading…</span>
+              </div>
+              <button id="sidebar-close-btn" class="icon-btn mobile-only" type="button" aria-label="Close sidebar">×</button>
+            </div>
+
+            <div class="sidebar-actions">
+              <button id="eval-btn" class="btn btn-primary btn-sm" type="button" disabled>Run 30-Q Eval</button>
+              <button id="reindex-btn" class="btn btn-outline btn-sm" type="button" disabled>Reindex</button>
+            </div>
+
+            <div class="upload-box">
+              <input
+                id="source-file-input"
+                type="file"
+                multiple
+                accept=".md,.markdown,.txt,.docx,.html,.htm,.json,.pdf"
+                class="sr-only"
+              />
+              <button id="upload-btn" class="btn btn-outline btn-sm btn-full" type="button" disabled>
+                + Add Source (.md, .txt, .docx, .html, .json)
+              </button>
+              <p class="upload-hint">
+                Parsed in-memory in your browser. Nothing leaves your device.
+                <span class="local-tag">PDF: local version only</span>
+              </p>
+            </div>
+
+            <div class="sidebar-section">
+              <h3 class="sidebar-label">Try a Question</h3>
+              <div class="sample-prompts" id="sample-prompts"></div>
+            </div>
+
+            <div class="sidebar-section sidebar-docs">
+              <h3 class="sidebar-label">Guideline Sections</h3>
+              <div id="doc-tree" class="doc-tree">
+                <p class="muted">Waiting for Python runtime…</p>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Main Chat Panel -->
+          <div class="demo-main">
+            <div class="demo-topbar">
+              <div class="demo-topbar-left">
+                <button id="menu-btn" class="icon-btn mobile-only" type="button" aria-label="Open documents sidebar">☰</button>
+                <div>
+                  <h3 class="demo-title">Ask the Guidelines</h3>
+                  <p class="demo-hint">Click any citation pill to inspect the exact source section.</p>
+                </div>
+              </div>
+              <div class="demo-topbar-controls">
+                <label class="toggle">
+                  <input type="checkbox" id="debug-toggle" />
+                  <span>Show scores</span>
+                </label>
+                <button id="clear-btn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+              </div>
+            </div>
+
+            <!-- Collapsible threshold tuning panel (visible when Show scores is ON) -->
+            <div id="threshold-bar" class="threshold-bar hidden" aria-label="Abstention threshold controls">
+              <div class="threshold-item">
+                <label for="min-score-input">Min score <code id="min-score-val">0.27</code></label>
+                <input id="min-score-input" type="range" min="0.10" max="0.60" step="0.01" value="0.27" />
+              </div>
+              <div class="threshold-item">
+                <label for="min-bm25-input">Min BM25 <code id="min-bm25-val">1.45</code></label>
+                <input id="min-bm25-input" type="range" min="0.50" max="4.00" step="0.05" value="1.45" />
+              </div>
+              <div class="threshold-item">
+                <label for="min-idf-input">Min IDF cov <code id="min-idf-val">0.34</code></label>
+                <input id="min-idf-input" type="range" min="0.10" max="0.80" step="0.02" value="0.34" />
+              </div>
+              <button id="reset-thresholds-btn" class="btn btn-ghost btn-sm" type="button">Reset</button>
+            </div>
+
+            <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+            <div id="messages" class="messages" aria-live="polite">
+              <div class="welcome-card" id="welcome-card">
+                <h4>Grounded answers with zero guesswork</h4>
+                <p>
+                  Ask about entity labeling, sentiment &amp; sarcasm rules, or PII redaction—or
+                  upload your own Markdown, DOCX, HTML, TXT, or JSON guideline files. Out-of-scope
+                  questions return <code>not covered</code>.
+                </p>
+                <p class="muted small">
+                  Tip: Try asking <em>"What are the rules for zip codes?"</em> for a cross-document
+                  citation, or <em>"What is the label for a cat photo?"</em> to see abstention in action.
+                </p>
+              </div>
+            </div>
+
+            <form id="chat-form" class="composer" autocomplete="off">
+              <label for="question-input" class="sr-only">Ask a question about annotation guidelines</label>
+              <textarea
+                id="question-input"
+                rows="1"
+                placeholder="Ask a question about annotation guidelines…"
+                disabled
+              ></textarea>
+              <button id="send-btn" class="btn btn-primary btn-send" type="submit" disabled>Ask</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how-it-works" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Architecture</span>
+          <h2>How It Works</h2>
+          <p>
+            No vector databases, no GPU, and no black-box prompts—just transparent, auditable
+            lexical retrieval with conservative abstention gates.
+          </p>
+        </div>
+
+        <div class="pipeline-grid">
+          <article class="step-card">
+            <div class="step-num">01</div>
+            <h3>Read-Only Ingestion</h3>
+            <p>
+              Parses <code>.md</code>, <code>.txt</code>, <code>.docx</code>, <code>.html</code>,
+              <code>.json</code> (and <code>.pdf</code> locally) into titled sections without ever
+              modifying original files.
+            </p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">02</div>
+            <h3>Hybrid Retrieval</h3>
+            <p>
+              Scores every section with BM25 (<code>k1=1.4, b=0.72</code>), <code>3×</code> heading
+              boost, IDF-weighted coverage, domain aliases, and character 3–4 n-gram similarity.
+            </p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">03</div>
+            <h3>Abstention Gate</h3>
+            <p>
+              Rejects weak matches before answering. If <code>BM25 &lt; 1.45</code>,
+              <code>score &lt; 0.27</code>, or <code>IDF cov &lt; 0.34</code>, the bot strictly
+              returns <code>not covered</code>.
+            </p>
+          </article>
+          <article class="step-card">
+            <div class="step-num">04</div>
+            <h3>Cited Extractive Answer</h3>
+            <p>
+              Returns the most relevant verbatim sentences tagged with inline citations like
+              <code>[entity_labeling.md §1.1]</code>—plus a second section for cross-doc rules.
+            </p>
+          </article>
+        </div>
+
+        <div class="formula-box">
+          <span class="formula-label">Scoring formula (<code>rag/retriever.py</code>):</span>
+          <code>combined = 0.50 × BM25_norm + 0.30 × IDF_coverage + 0.20 × char_ngram_cosine</code>
+        </div>
+      </div>
+    </section>
+
+    <!-- USE CASES -->
+    <section id="use-cases" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Who It Helps</span>
+          <h2>Built for Real Annotation Workflows</h2>
+        </div>
+        <div class="cards-grid">
+          <article class="info-card">
+            <h3>Annotation QA Leads</h3>
+            <p>
+              Verify edge cases in seconds with verbatim rule quotes and exact section numbers
+              during adjudication and batch reviews.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>Privacy &amp; PII Reviewers</h3>
+            <p>
+              Run guideline Q&amp;A completely offline on confidential specs—no API keys, no cloud
+              logs, and SHA-256 read-only input safety locally.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>New Labeler Onboarding</h3>
+            <p>
+              Give annotators a fast self-service reference across NER, sentiment, and redaction
+              docs that says <code>not covered</code> instead of guessing.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>Eval &amp; Prompt Engineers</h3>
+            <p>
+              Inspect BM25, IDF coverage, and char n-gram scores live, or plug in a custom LLM
+              via <code>answer_hook</code> while keeping deterministic citations.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- WEB VS LOCAL COMPARISON -->
+    <section id="comparison" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Honest Comparison</span>
+          <h2>Web Demo vs Local Version</h2>
+          <p>
+            The browser demo executes the real pure-Python engine via Pyodide. Features requiring
+            native packages, disk access, or external API keys are marked <strong>local version only</strong>.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Browser Demo (GitHub Pages)</th>
+                <th>Local Python App</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Hybrid BM25 + char n-gram + IDF retrieval</td>
+                <td><span class="pill-yes">Yes (real Python via Pyodide)</span></td>
+                <td><span class="pill-yes">Yes</span></td>
+              </tr>
+              <tr>
+                <td>Exact citations &amp; <code>not covered</code> abstention</td>
+                <td><span class="pill-yes">Yes (live engine)</span></td>
+                <td><span class="pill-yes">Yes</span></td>
+              </tr>
+              <tr>
+                <td>30-question evaluation benchmark</td>
+                <td><span class="pill-yes">Yes (runs live in-browser)</span></td>
+                <td><span class="pill-yes">Yes (UI &amp; CLI)</span></td>
+              </tr>
+              <tr>
+                <td>Upload <code>.md</code>, <code>.txt</code>, <code>.docx</code>, <code>.html</code>, <code>.json</code></td>
+                <td><span class="pill-yes">Yes (in-memory session)</span></td>
+                <td><span class="pill-yes">Yes (saved separately)</span></td>
+              </tr>
+              <tr>
+                <td>PDF ingestion (<code>.pdf</code>)</td>
+                <td><span class="pill-local">Local version only</span> (needs <code>pypdf</code> / <code>pymupdf</code>)</td>
+                <td><span class="pill-yes">Yes (with optional install)</span></td>
+              </tr>
+              <tr>
+                <td>Persistent <code>index/guideline_index.json</code> cache</td>
+                <td><span class="pill-local">Local version only</span> (no disk access)</td>
+                <td><span class="pill-yes">Yes (auto-rebuilds if stale)</span></td>
+              </tr>
+              <tr>
+                <td>SHA-256 read-only folder verification</td>
+                <td><span class="pill-local">Local version only</span> (no local dir scan)</td>
+                <td><span class="pill-yes">Yes (tested)</span></td>
+              </tr>
+              <tr>
+                <td>CLI, smart port fallback (<code>8842–8862</code>), launchers</td>
+                <td><span class="pill-local">Local version only</span></td>
+                <td><span class="pill-yes">Yes (<code>cli.py</code>, <code>ui.py</code>, <code>.bat</code>/<code>.sh</code>)</span></td>
+              </tr>
+              <tr>
+                <td>Custom LLM synthesis (<code>answer_hook</code>)</td>
+                <td><span class="pill-local">Local version only</span> (no API keys in browser)</td>
+                <td><span class="pill-yes">Yes (OpenAI / Anthropic / Ollama)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREENSHOT -->
+    <section id="screenshots" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Local Web UI Preview</span>
+          <h2>Screenshot</h2>
+          <p>
+            The zero-dependency local Web UI served by <code>python ui.py</code> showing a
+            cross-document cited answer, retrieval score breakdown, and out-of-scope abstention.
+          </p>
+        </div>
+        <figure class="screenshot-card">
+          <img
+            src="./assets/ui-chat.png"
+            alt="Guideline RAG Chatbot local Web UI showing a covered cross-document answer with clickable citations, BM25 score table, and an out-of-scope not covered abstention"
+            loading="lazy"
+          />
+          <figcaption>
+            Local Web UI (<code>http://127.0.0.1:8842</code>) — exact section citations, expandable
+            debug score table, and strict <code>not covered</code> abstention.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- INSTALL & QUICK START -->
+    <section id="install" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Get Started Locally</span>
+          <h2>Install &amp; CLI Quick Start</h2>
+          <p>
+            Pure Python stdlib for <code>.md</code>, <code>.txt</code>, <code>.docx</code>,
+            <code>.html</code>, and <code>.json</code>. Install <code>pypdf</code> only if you
+            need PDF parsing.
+          </p>
+        </div>
+
+        <div class="code-grid">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>1. Clone &amp; launch Web UI</span>
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/Sidtyagi001/guideline-rag.git&#10;cd guideline-rag&#10;python ui.py">Copy</button>
+            </div>
+            <pre><code>git clone https://github.com/Sidtyagi001/guideline-rag.git
+cd guideline-rag
+python ui.py   # or start_ui.bat / ./start_ui.sh</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>2. Ask from CLI &amp; debug scores</span>
+              <button class="copy-btn" type="button" data-copy='python cli.py --debug ask "What are the rules for zip codes?"'>Copy</button>
+            </div>
+            <pre><code>python cli.py ask "What are the rules for zip codes?"
+python cli.py --debug ask "How should sarcasm be labeled?"</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>3. Run 30-Q eval &amp; unit tests</span>
+              <button class="copy-btn" type="button" data-copy="python -m eval.run_eval&#10;python -m unittest discover -s tests -v">Copy</button>
+            </div>
+            <pre><code>python -m eval.run_eval
+python -m unittest discover -s tests -v</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>4. Optional PDF support</span>
+              <button class="copy-btn" type="button" data-copy="pip install pypdf">Copy</button>
+            </div>
+            <pre><code>pip install pypdf   # or pymupdf (fitz)</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIMITATIONS -->
+    <section id="limitations" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="eyebrow">Known Trade-offs</span>
+          <h2>Limitations</h2>
+        </div>
+        <ul class="limitations-list">
+          <li><strong>Small curated benchmark:</strong> 30/30 accuracy on 3 short sample guidelines does not guarantee identical accuracy on large, noisy enterprise manuals.</li>
+          <li><strong>Lexical retrieval:</strong> Uses BM25 + character n-grams + domain aliases rather than dense semantic embeddings; heavily paraphrased queries with unseen synonyms may trigger conservative <code>not covered</code> abstentions.</li>
+          <li><strong>Extractive answers by default:</strong> Quotes exact source sentences rather than free-form prose (attach <code>answer_hook</code> locally if you want LLM synthesis).</li>
+          <li><strong>No OCR for scanned PDFs:</strong> Image-only PDFs without embedded selectable text are rejected cleanly with an error.</li>
+          <li><strong>English-oriented tokenization:</strong> Stopwords, suffix stripping, and alias rules are tuned for English text.</li>
+          <li><strong>No multi-turn memory:</strong> Each query is retrieved independently—name the topic explicitly instead of using pronouns like <em>"that rule"</em>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER / LICENCE -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>§ Guideline RAG Chatbot</strong>
+        <p class="muted small">Released under the <a href="https://github.com/Sidtyagi001/guideline-rag/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> © 2026 Sidtyagi001.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#demo">Live Demo</a>
+        <a href="https://github.com/Sidtyagi001/guideline-rag" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Sidtyagi001/guideline-rag#readme" target="_blank" rel="noopener noreferrer">README</a>
+        <a href="https://github.com/Sidtyagi001/guideline-rag/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Right-side Drawer for Viewing Cited Source Sections -->
+  <aside id="section-drawer" class="drawer hidden" aria-label="Source section viewer">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-citation" id="drawer-citation"></div>
+        <h3 id="drawer-heading"></h3>
+      </div>
+      <button id="drawer-close" class="icon-btn" type="button" aria-label="Close source section viewer">×</button>
+    </div>
+    <div class="drawer-body">
+      <p class="drawer-doc-note">Source file (read-only): <span id="drawer-doc"></span></p>
+      <pre class="drawer-text" id="drawer-text"></pre>
+    </div>
+  </aside>
+
+  <!-- Modal for Live 30-Question Evaluation Report -->
+  <div id="eval-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="eval-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="eval-modal-title">30-Question Evaluation Report</h2>
+          <p class="muted small">Executed live in Pyodide against the current guideline corpus</p>
+        </div>
+        <button id="eval-close" class="icon-btn" type="button" aria-label="Close evaluation modal">×</button>
+      </div>
+      <div id="eval-content" class="modal-body">
+        <p class="muted">Running evaluation…</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+  <!-- Load Pyodide from CDN (real Python WebAssembly runtime) -->
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
