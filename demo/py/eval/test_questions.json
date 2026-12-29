@@ -1,0 +1,212 @@
+[
+  {
+    "id": "Q01",
+    "category": "direct",
+    "question": "Should honorific titles like Dr. or job titles be included inside a PER span?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §1.1"]
+  },
+  {
+    "id": "Q02",
+    "category": "direct",
+    "question": "How should possessive suffixes like 's be annotated for person names?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §1.1"]
+  },
+  {
+    "id": "Q03",
+    "category": "direct",
+    "question": "Are legal suffixes like Inc. and LLC included inside ORG spans?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §1.2"]
+  },
+  {
+    "id": "Q04",
+    "category": "paraphrase",
+    "question": "When is an internal team name like Billing tagged as an organization?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §1.2"]
+  },
+  {
+    "id": "Q05",
+    "category": "direct",
+    "question": "Should geopolitical entities like France acting as an organization use a GPE tag or LOC?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §1.3"]
+  },
+  {
+    "id": "Q06",
+    "category": "edge_case",
+    "question": "How do you handle overlapping or nested entities like University of California, Berkeley?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §2.1"]
+  },
+  {
+    "id": "Q07",
+    "category": "direct",
+    "question": "What tag should be used for specific software models like Windows 11 or Pixel 9?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §2.2"]
+  },
+  {
+    "id": "Q08",
+    "category": "edge_case",
+    "question": "Are standalone percentages such as 15% off labeled as MONEY?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §2.3"]
+  },
+  {
+    "id": "Q09",
+    "category": "paraphrase",
+    "question": "What should I do with a misspelled company name like Microsfot?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §3.1"]
+  },
+  {
+    "id": "Q10",
+    "category": "direct",
+    "question": "What minimum span-level F1 agreement score is required before releasing a batch?",
+    "expected_covered": true,
+    "expected_citations": ["entity_labeling.md §3.2"]
+  },
+  {
+    "id": "Q11",
+    "category": "direct",
+    "question": "Which four document-level sentiment labels are allowed?",
+    "expected_covered": true,
+    "expected_citations": ["sentiment_rules.md §1.1"]
+  },
+  {
+    "id": "Q12",
+    "category": "edge_case",
+    "question": "If a review has 5 stars but angry complaint text, should sentiment follow the star rating or the text?",
+    "expected_covered": true,
+    "expected_citations": ["sentiment_rules.md §1.2"]
+  },
+  {
+    "id": "Q13",
+    "category": "paraphrase",
+    "question": "How should I annotate irony or sarcastic praise like Great job losing my luggage?",
+    "expected_covered": true,
+    "expected_citations": ["sentiment_rules.md §2.1"]
+  },
+  {
+    "id": "Q14",
+    "category": "direct",
+    "question": "How are negation phrases like not bad and hedging phrases like could be worse labeled?",
+    "expected_covered": true,
+    "expected_citations": ["sentiment_rules.md §2.2"]
+  },
+  {
+    "id": "Q15",
+    "category": "direct",
+    "question": "In a comparative review mentioning a competitor brand, which product gets the sentiment label?",
+    "expected_covered": true,
+    "expected_citations": ["sentiment_rules.md §2.3"]
+  },
+  {
+    "id": "Q16",
+    "category": "edge_case",
+    "question": "Are conditional hypothetical statements like I would love this if it had dark mode POSITIVE?",
+    "expected_covered": true,
+    "expected_citations": ["sentiment_rules.md §3.1"]
+  },
+  {
+    "id": "Q17",
+    "category": "paraphrase",
+    "question": "What flag should I use for foreign non-English text in sentiment labeling?",
+    "expected_covered": true,
+    "expected_citations": ["sentiment_rules.md §3.2"]
+  },
+  {
+    "id": "Q18",
+    "category": "direct",
+    "question": "What placeholder token replaces phone numbers, email addresses, and SSNs during redaction?",
+    "expected_covered": true,
+    "expected_citations": ["pii_redaction.md §1.1"]
+  },
+  {
+    "id": "Q19",
+    "category": "paraphrase",
+    "question": "Do I need to mask zip codes and residential street addresses, or public store locations too?",
+    "expected_covered": true,
+    "expected_citations": ["pii_redaction.md §1.2", "entity_labeling.md §1.3"]
+  },
+  {
+    "id": "Q20",
+    "category": "paraphrase",
+    "question": "How should OTPs, passwords, and API keys be masked?",
+    "expected_covered": true,
+    "expected_citations": ["pii_redaction.md §1.3"]
+  },
+  {
+    "id": "Q21",
+    "category": "edge_case",
+    "question": "Should names of public figures and celebrities be redacted or kept unredacted?",
+    "expected_covered": true,
+    "expected_citations": ["pii_redaction.md §2.1"]
+  },
+  {
+    "id": "Q22",
+    "category": "direct",
+    "question": "What should happen if an unredacted credential or government ID appears in a public training batch?",
+    "expected_covered": true,
+    "expected_citations": ["pii_redaction.md §3.1"]
+  },
+  {
+    "id": "Q23",
+    "category": "out_of_scope",
+    "question": "How should I draw bounding boxes around pedestrians in autonomous driving images?",
+    "expected_covered": false,
+    "expected_citations": []
+  },
+  {
+    "id": "Q24",
+    "category": "out_of_scope",
+    "question": "What is the hourly pay rate and overtime bonus for annotation contractors?",
+    "expected_covered": false,
+    "expected_citations": []
+  },
+  {
+    "id": "Q25",
+    "category": "out_of_scope",
+    "question": "How should speaker diarization timestamps be formatted for podcast audio transcription?",
+    "expected_covered": false,
+    "expected_citations": []
+  },
+  {
+    "id": "Q26",
+    "category": "out_of_scope",
+    "question": "Which learning rate and batch size should we use to fine-tune the BERT classifier?",
+    "expected_covered": false,
+    "expected_citations": []
+  },
+  {
+    "id": "Q27",
+    "category": "out_of_scope",
+    "question": "How many vacation days do full-time annotators receive during winter holidays?",
+    "expected_covered": false,
+    "expected_citations": []
+  },
+  {
+    "id": "Q28",
+    "category": "out_of_scope",
+    "question": "What is the recipe for making sourdough bread at home?",
+    "expected_covered": false,
+    "expected_citations": []
+  },
+  {
+    "id": "Q29",
+    "category": "out_of_scope",
+    "question": "How do you segment 3D LiDAR point clouds for indoor robotics navigation?",
+    "expected_covered": false,
+    "expected_citations": []
+  },
+  {
+    "id": "Q30",
+    "category": "out_of_scope",
+    "question": "What VPN software and Wi-Fi password are used to access the office printer?",
+    "expected_covered": false,
+    "expected_citations": []
+  }
+]
